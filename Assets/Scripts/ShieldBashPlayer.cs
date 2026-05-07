@@ -40,6 +40,7 @@ namespace ShieldBash
         private float guardUntil;
         private float invulnerableUntil;
         private ShieldProjectile activeShield;
+        private ShieldFighterVisual visual;
 
         public void Initialize(GameBootstrap game, int playerNumber, bool isBot, CharacterLoadout character, BotDifficulty botDifficulty, Vector2 spawnPoint)
         {
@@ -67,8 +68,10 @@ namespace ShieldBash
             sprite = GetComponent<SpriteRenderer>();
             sprite.sprite = RuntimeSpriteFactory.Square(character.Color);
             sprite.sortingOrder = 10;
+            sprite.enabled = false;
             transform.localScale = new Vector3(0.72f, 0.72f, 1f);
             transform.position = spawnPoint;
+            visual = ShieldFighterVisual.Attach(transform, character.Color, playerNumber);
 
             botBrain = isBot ? new BotBrain(this, botDifficulty) : null;
         }
@@ -124,6 +127,8 @@ namespace ShieldBash
             body.linearVelocity = Vector2.Lerp(body.linearVelocity, velocity, 0.35f);
 
             sprite.color = IsGuarding ? Color.Lerp(playerColor, Color.white, 0.55f) : playerColor;
+            visual.Face(facing);
+            visual.SetGuarding(IsGuarding);
         }
 
         public void TakeHit(ShieldBashPlayer attacker, Vector2 force)
@@ -230,14 +235,14 @@ namespace ShieldBash
         private IEnumerator Knockout(ShieldBashPlayer attacker)
         {
             IsAlive = false;
-            sprite.enabled = false;
+            visual.SetVisible(false);
             body.simulated = false;
             game.ScoreKnockout(attacker, this);
             yield return new WaitForSeconds(1.25f);
             transform.position = spawnPoint;
             body.linearVelocity = Vector2.zero;
             body.simulated = true;
-            sprite.enabled = true;
+            visual.SetVisible(true);
             IsAlive = true;
             invulnerableUntil = Time.time + 1f;
         }

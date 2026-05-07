@@ -35,6 +35,8 @@ namespace ShieldBash
         private bool initializedSelections;
         private int selectedMap;
         private int targetScore;
+        private Camera mainCamera;
+        private PartyCameraRig cameraRig;
 
         private static readonly CharacterLoadout[] Characters =
         {
@@ -102,7 +104,7 @@ namespace ShieldBash
             GUILayout.BeginArea(new Rect(left, 24f, width, Screen.height - 48f), panelStyle);
 
             GUILayout.Label("Shield Bash", titleStyle);
-            GUILayout.Label("Choose characters, AI, mode, and match modifiers before the arena starts.", labelStyle);
+            GUILayout.Label("A bright shield-brawler party setup. Pick fighters, AI, rules, and modifiers; the arena is randomized when the match starts.", labelStyle);
             GUILayout.Space(14f);
 
             GUILayout.BeginHorizontal();
@@ -220,6 +222,11 @@ namespace ShieldBash
                 bool isBot = i >= humanPlayers;
                 SpawnPlayer(i + 1, isBot, Characters[characterSelections[i]], map.Spawns[i % map.Spawns.Count]);
             }
+
+            if (cameraRig != null)
+            {
+                cameraRig.Initialize(mainCamera, players);
+            }
         }
 
         private void SpawnPlayer(int playerNumber, bool isBot, CharacterLoadout character, Vector2 spawn)
@@ -237,12 +244,28 @@ namespace ShieldBash
         private void BuildCamera()
         {
             GameObject cameraObject = new GameObject("Main Camera");
-            Camera camera = cameraObject.AddComponent<Camera>();
-            camera.tag = "MainCamera";
-            camera.orthographic = true;
-            camera.orthographicSize = 5.8f;
-            camera.backgroundColor = new Color(0.04f, 0.05f, 0.06f);
-            camera.transform.position = new Vector3(0f, 0f, -10f);
+            mainCamera = cameraObject.AddComponent<Camera>();
+            mainCamera.tag = "MainCamera";
+            mainCamera.orthographic = true;
+            mainCamera.orthographicSize = 6.2f;
+            mainCamera.backgroundColor = new Color(0.49f, 0.78f, 0.96f);
+            cameraObject.transform.position = new Vector3(0f, 0f, -10f);
+            cameraRig = cameraObject.AddComponent<PartyCameraRig>();
+
+            RenderSettings.ambientLight = new Color(0.62f, 0.68f, 0.78f);
+            GameObject keyLight = new GameObject("Soft Key Light");
+            Light light = keyLight.AddComponent<Light>();
+            light.type = LightType.Directional;
+            light.intensity = 1.15f;
+            light.color = new Color(1f, 0.95f, 0.86f);
+            keyLight.transform.rotation = Quaternion.Euler(38f, -28f, 0f);
+
+            GameObject fillLight = new GameObject("Candy Fill Light");
+            Light fill = fillLight.AddComponent<Light>();
+            fill.type = LightType.Directional;
+            fill.intensity = 0.35f;
+            fill.color = new Color(0.62f, 0.85f, 1f);
+            fillLight.transform.rotation = Quaternion.Euler(-20f, 145f, 0f);
         }
 
         private void BuildHud()
@@ -344,10 +367,10 @@ namespace ShieldBash
 
             titleStyle = new GUIStyle(GUI.skin.label)
             {
-                fontSize = 42,
+                fontSize = 50,
                 fontStyle = FontStyle.Bold,
                 alignment = TextAnchor.MiddleCenter,
-                normal = { textColor = Color.white }
+                normal = { textColor = new Color(1f, 0.93f, 0.36f) }
             };
 
             labelStyle = new GUIStyle(GUI.skin.label)
@@ -365,7 +388,8 @@ namespace ShieldBash
 
             panelStyle = new GUIStyle(GUI.skin.box)
             {
-                padding = new RectOffset(22, 22, 20, 20)
+                padding = new RectOffset(26, 26, 24, 24),
+                normal = { textColor = Color.white }
             };
         }
 

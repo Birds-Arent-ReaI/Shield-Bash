@@ -14,6 +14,7 @@ namespace ShieldBash
         [SerializeField] private float hitForce = 11f;
 
         private Rigidbody2D body;
+        private Transform visual;
         private float expireAt;
 
         public void Launch(ShieldBashPlayer owner, Vector2 direction, Color color)
@@ -30,7 +31,9 @@ namespace ShieldBash
             SpriteRenderer renderer = GetComponent<SpriteRenderer>();
             renderer.sprite = RuntimeSpriteFactory.Square(color);
             renderer.sortingOrder = 12;
+            renderer.enabled = false;
             transform.localScale = new Vector3(0.55f, 0.55f, 1f);
+            visual = BuildVisual(color).transform;
             expireAt = Time.time + lifeSeconds;
         }
 
@@ -42,6 +45,10 @@ namespace ShieldBash
         private void FixedUpdate()
         {
             transform.Rotate(0f, 0f, 900f * Time.fixedDeltaTime);
+            if (visual != null)
+            {
+                visual.Rotate(0f, 0f, 1300f * Time.fixedDeltaTime);
+            }
 
             if (Returning && Owner != null)
             {
@@ -82,6 +89,30 @@ namespace ShieldBash
             player.TakeHit(Owner, knockback);
             Recall();
         }
+
+        private GameObject BuildVisual(Color color)
+        {
+            GameObject root = new GameObject("Thrown Shield Visual");
+            root.transform.SetParent(transform);
+            root.transform.localPosition = new Vector3(0f, 0f, -0.25f);
+
+            GameObject plate = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            plate.name = "Shield Plate";
+            plate.transform.SetParent(root.transform);
+            plate.transform.localPosition = Vector3.zero;
+            plate.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+            plate.transform.localScale = new Vector3(0.42f, 0.08f, 0.42f);
+            Object.Destroy(plate.GetComponent<Collider>());
+            plate.GetComponent<Renderer>().material = MaterialFactory.ColorMaterial(color);
+
+            GameObject boss = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            boss.name = "Shield Boss";
+            boss.transform.SetParent(root.transform);
+            boss.transform.localPosition = new Vector3(0f, 0f, -0.08f);
+            boss.transform.localScale = new Vector3(0.18f, 0.18f, 0.08f);
+            Object.Destroy(boss.GetComponent<Collider>());
+            boss.GetComponent<Renderer>().material = MaterialFactory.ColorMaterial(Color.Lerp(color, Color.white, 0.45f));
+            return root;
+        }
     }
 }
-
