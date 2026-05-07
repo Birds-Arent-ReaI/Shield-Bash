@@ -41,29 +41,36 @@ namespace ShieldBash
         private float invulnerableUntil;
         private ShieldProjectile activeShield;
 
-        public void Initialize(GameBootstrap game, int playerNumber, bool isBot, Color color, Vector2 spawnPoint)
+        public void Initialize(GameBootstrap game, int playerNumber, bool isBot, CharacterLoadout character, BotDifficulty botDifficulty, Vector2 spawnPoint)
         {
             this.game = game;
             PlayerNumber = playerNumber;
             IsBot = isBot;
-            playerColor = color;
+            playerColor = character.Color;
             this.spawnPoint = spawnPoint;
+            moveSpeed *= character.SpeedMultiplier;
+            dashSpeed *= character.SpeedMultiplier;
+            bashForce *= character.BashMultiplier;
+            bashCooldown *= character.CooldownMultiplier;
+            dashCooldown *= character.CooldownMultiplier;
+            throwCooldown *= character.CooldownMultiplier;
+            shockwaveCooldown *= character.CooldownMultiplier;
 
             body = GetComponent<Rigidbody2D>();
             body.gravityScale = 0f;
-            body.drag = 8f;
+            body.linearDamping = 8f;
             body.collisionDetectionMode = CollisionDetectionMode2D.Continuous;
 
             CircleCollider2D circle = GetComponent<CircleCollider2D>();
             circle.radius = 0.36f;
 
             sprite = GetComponent<SpriteRenderer>();
-            sprite.sprite = RuntimeSpriteFactory.Square(color);
+            sprite.sprite = RuntimeSpriteFactory.Square(character.Color);
             sprite.sortingOrder = 10;
             transform.localScale = new Vector3(0.72f, 0.72f, 1f);
             transform.position = spawnPoint;
 
-            botBrain = isBot ? new BotBrain(this) : null;
+            botBrain = isBot ? new BotBrain(this, botDifficulty) : null;
         }
 
         private void Update()
@@ -114,7 +121,7 @@ namespace ShieldBash
             {
                 velocity += facing * 1.5f;
             }
-            body.velocity = Vector2.Lerp(body.velocity, velocity, 0.35f);
+            body.linearVelocity = Vector2.Lerp(body.linearVelocity, velocity, 0.35f);
 
             sprite.color = IsGuarding ? Color.Lerp(playerColor, Color.white, 0.55f) : playerColor;
         }
@@ -228,7 +235,7 @@ namespace ShieldBash
             game.ScoreKnockout(attacker, this);
             yield return new WaitForSeconds(1.25f);
             transform.position = spawnPoint;
-            body.velocity = Vector2.zero;
+            body.linearVelocity = Vector2.zero;
             body.simulated = true;
             sprite.enabled = true;
             IsAlive = true;

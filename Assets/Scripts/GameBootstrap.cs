@@ -8,27 +8,36 @@ namespace ShieldBash
     {
         public IReadOnlyList<ShieldBashPlayer> Players => players;
 
-        [Header("Match")]
+        [Header("Defaults")]
         [Range(1, 6)] public int humanPlayers = 1;
-        public bool fillBots = true;
+        [Range(0, 5)] public int botPlayers = 5;
         [Range(0, 3)] public int selectedMap = 0;
+        public BotDifficulty botDifficulty = BotDifficulty.Normal;
         public int targetScore = 8;
 
         private readonly List<ShieldBashPlayer> players = new List<ShieldBashPlayer>();
         private readonly Dictionary<ShieldBashPlayer, int> scores = new Dictionary<ShieldBashPlayer, int>();
+        private readonly int[] characterSelections = new int[6];
         private Text scoreboard;
         private Text mapLabel;
         private bool gameOver;
+        private bool matchStarted;
+        private GUIStyle titleStyle;
+        private GUIStyle panelStyle;
+        private GUIStyle labelStyle;
+        private GUIStyle smallStyle;
+        private bool initializedSelections;
+
         private static int requestedMap = -1;
 
-        private static readonly Color[] PlayerColors =
+        private static readonly CharacterLoadout[] Characters =
         {
-            new Color(0.95f, 0.22f, 0.21f),
-            new Color(0.20f, 0.50f, 0.95f),
-            new Color(0.98f, 0.82f, 0.20f),
-            new Color(0.25f, 0.82f, 0.38f),
-            new Color(0.92f, 0.42f, 0.93f),
-            new Color(0.20f, 0.86f, 0.86f)
+            new CharacterLoadout("Bulwark", "Heavy bash", new Color(0.95f, 0.22f, 0.21f), 0.92f, 1.25f, 1.05f),
+            new CharacterLoadout("Skimmer", "Fast feet", new Color(0.20f, 0.50f, 0.95f), 1.18f, 0.9f, 0.95f),
+            new CharacterLoadout("Spark", "Quick skills", new Color(0.98f, 0.82f, 0.20f), 1f, 0.95f, 0.82f),
+            new CharacterLoadout("Anchor", "Strong guard", new Color(0.25f, 0.82f, 0.38f), 0.95f, 1.05f, 0.95f),
+            new CharacterLoadout("Vortex", "Big rebounds", new Color(0.92f, 0.42f, 0.93f), 1.04f, 1.08f, 1f),
+            new CharacterLoadout("Glint", "Balanced", new Color(0.20f, 0.86f, 0.86f), 1f, 1f, 1f)
         };
 
         private void Awake()
@@ -40,15 +49,25 @@ namespace ShieldBash
                 selectedMap = requestedMap;
             }
 
+            botPlayers = Mathf.Clamp(botPlayers, 0, 6 - humanPlayers);
+            InitializeCharacterSelections();
             BuildCamera();
-            BuildMatch();
-            BuildHud();
-            RefreshHud();
+        }
+
+        private void OnGUI()
+        {
+            if (matchStarted)
+            {
+                return;
+            }
+
+            EnsureGuiStyles();
+            DrawSetupScreen();
         }
 
         private void Update()
         {
-            if (UnityEngine.InputSystem.Keyboard.current == null)
+            if (!matchStarted || UnityEngine.InputSystem.Keyboard.current == null)
             {
                 return;
             }
@@ -75,28 +94,134 @@ namespace ShieldBash
             RefreshHud();
         }
 
+        private void DrawSetupScreen()
+        {
+            float width = Mathf.Min(Screen.width - 36f, 960f);
+            float left = (Screen.width - width) * 0.5f;
+            GUILayout.BeginArea(new Rect(left, 24f, width, Screen.height - 48f), panelStyle);
+
+            GUILayout.Label("Shield Bash", titleStyle);
+            GUILayout.Label("Choose players, characters, bot count, and bot difficulty before the arena starts.", labelStyle);
+            GUILayout.Space(14f);
+
+            GUILayout.BeginHorizontal();
+            DrawCounter("Human Players", ref humanPlayers, 1, 6);
+            botPlayers = Mathf.Clamp(botPlayers, 0, 6 - humanPlayers);
+            DrawCounter("Bots", ref botPlayers, 0, 6 - humanPlayers);
+            DrawDifficulty();
+            DrawMapSelector();
+            GUILayout.EndHorizontal();
+
+            GUILayout.Space(18f);
+            GUILayout.Label("Character Slots", labelStyle);
+
+            int total = humanPlayers + botPlayers;
+            for (int i = 0; i < 6; i++)
+            {
+                bool active = i < total;
+                bool bot = i >= humanPlayers && active;
+                DrawCharacterSlot(i, active, bot);
+            }
+
+            GUILayout.FlexibleSpace();
+            GUILayout.BeginHorizontal();
+            GUILayout.Label("Total fighters: " + total + "/6", labelStyle);
+            GUILayout.FlexibleSpace();
+            if (GUILayout.Button("Start Match", GUILayout.Width(180f), GUILayout.Height(44f)))
+            {
+                StartMatch();
+            }
+            GUILayout.EndHorizontal();
+            GUILayout.EndArea();
+        }
+
+        private void DrawCounter(string label, ref int value, int min, int max)
+        {
+            GUILayout.BeginVertical(GUILayout.Width(160f));
+            GUILayout.Label(label, smallStyle);
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button("-", GUILayout.Width(38f), GUILayout.Height(32f))) value = Mathf.Max(min, value - 1);
+            GUILayout.Label(value.ToString(), labelStyle, GUILayout.Width(40f));
+            if (GUILayout.Button("+", GUILayout.Width(38f), GUILayout.Height(32f))) value = Mathf.Min(max, value + 1);
+            GUILayout.EndHorizontal();
+            GUILayout.EndVertical();
+        }
+
+        private void DrawDifficulty()
+        {
+            GUILayout.BeginVertical(GUILayout.Width(170f));
+            GUILayout.Label("Bot Difficulty", smallStyle);
+            if (GUILayout.Button(botDifficulty.ToString(), GUILayout.Height(32f)))
+            {
+                botDifficulty = (BotDifficulty)(((int)botDifficulty + 1) % 3);
+            }
+            GUILayout.EndVertical();
+        }
+
+        private void DrawMapSelector()
+        {
+            GUILayout.BeginVertical(GUILayout.Width(210f));
+            GUILayout.Label("Map", smallStyle);
+            if (GUILayout.Button(ShieldBashMapLibrary.Maps[selectedMap].Name, GUILayout.Height(32f)))
+            {
+                selectedMap = (selectedMap + 1) % ShieldBashMapLibrary.Maps.Length;
+            }
+            GUILayout.EndVertical();
+        }
+
+        private void DrawCharacterSlot(int index, bool active, bool bot)
+        {
+            CharacterLoadout character = Characters[characterSelections[index]];
+            GUILayout.BeginHorizontal(GUILayout.Height(44f));
+            GUILayout.Label(active ? "P" + (index + 1) + (bot ? " Bot" : " Human") : "P" + (index + 1) + " Empty", smallStyle, GUILayout.Width(100f));
+
+            Color previous = GUI.color;
+            GUI.color = active ? character.Color : Color.gray;
+            GUILayout.Box("", GUILayout.Width(34f), GUILayout.Height(34f));
+            GUI.color = previous;
+
+            GUILayout.Label(active ? character.Name + " - " + character.Trait : "Add humans or bots to use this slot.", labelStyle, GUILayout.Width(330f));
+            GUI.enabled = active;
+            if (GUILayout.Button("<", GUILayout.Width(36f), GUILayout.Height(30f))) CycleCharacter(index, -1);
+            if (GUILayout.Button(">", GUILayout.Width(36f), GUILayout.Height(30f))) CycleCharacter(index, 1);
+            GUI.enabled = true;
+            GUILayout.EndHorizontal();
+        }
+
+        private void CycleCharacter(int slot, int direction)
+        {
+            characterSelections[slot] = (characterSelections[slot] + direction + Characters.Length) % Characters.Length;
+        }
+
+        private void StartMatch()
+        {
+            matchStarted = true;
+            BuildMatch();
+            BuildHud();
+            RefreshHud();
+        }
+
         private void BuildMatch()
         {
             ShieldBashMap map = ShieldBashMapLibrary.Maps[Mathf.Clamp(selectedMap, 0, ShieldBashMapLibrary.Maps.Length - 1)];
             ArenaBuilder.Build(map);
 
-            int totalPlayers = fillBots ? 6 : Mathf.Clamp(humanPlayers, 1, 6);
-            int humans = Mathf.Clamp(humanPlayers, 1, totalPlayers);
+            int totalPlayers = Mathf.Clamp(humanPlayers + botPlayers, 1, 6);
             for (int i = 0; i < totalPlayers; i++)
             {
-                bool isBot = i >= humans;
-                SpawnPlayer(i + 1, isBot, map.Spawns[i % map.Spawns.Count]);
+                bool isBot = i >= humanPlayers;
+                SpawnPlayer(i + 1, isBot, Characters[characterSelections[i]], map.Spawns[i % map.Spawns.Count]);
             }
         }
 
-        private void SpawnPlayer(int playerNumber, bool isBot, Vector2 spawn)
+        private void SpawnPlayer(int playerNumber, bool isBot, CharacterLoadout character, Vector2 spawn)
         {
-            GameObject playerObject = new GameObject(isBot ? "Bot " + playerNumber : "Player " + playerNumber);
+            GameObject playerObject = new GameObject(isBot ? "Bot " + playerNumber + " - " + character.Name : "Player " + playerNumber + " - " + character.Name);
             playerObject.AddComponent<Rigidbody2D>();
             playerObject.AddComponent<CircleCollider2D>();
             playerObject.AddComponent<SpriteRenderer>();
             ShieldBashPlayer player = playerObject.AddComponent<ShieldBashPlayer>();
-            player.Initialize(this, playerNumber, isBot, PlayerColors[(playerNumber - 1) % PlayerColors.Length], spawn);
+            player.Initialize(this, playerNumber, isBot, character, botDifficulty, spawn);
             players.Add(player);
             scores[player] = 0;
         }
@@ -136,7 +261,7 @@ namespace ShieldBash
             GameObject textObject = new GameObject(name);
             textObject.transform.SetParent(parent);
             Text text = textObject.AddComponent<Text>();
-            text.font = Resources.GetBuiltinResource<Font>("Arial.ttf");
+            text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             text.fontSize = 18;
             text.alignment = anchor;
             text.color = Color.white;
@@ -146,7 +271,7 @@ namespace ShieldBash
             rect.anchorMax = rect.anchorMin;
             rect.pivot = anchor == TextAnchor.UpperRight ? new Vector2(1f, 1f) : new Vector2(0f, 1f);
             rect.anchoredPosition = anchoredPosition;
-            rect.sizeDelta = new Vector2(360f, 180f);
+            rect.sizeDelta = new Vector2(390f, 180f);
             return text;
         }
 
@@ -175,6 +300,55 @@ namespace ShieldBash
                 ShieldBashMap map = ShieldBashMapLibrary.Maps[Mathf.Clamp(selectedMap, 0, ShieldBashMapLibrary.Maps.Length - 1)];
                 mapLabel.text = map.Name + "\nPress 1-4 to switch maps";
             }
+        }
+
+        private void EnsureGuiStyles()
+        {
+            if (titleStyle != null)
+            {
+                return;
+            }
+
+            titleStyle = new GUIStyle(GUI.skin.label)
+            {
+                fontSize = 42,
+                fontStyle = FontStyle.Bold,
+                alignment = TextAnchor.MiddleCenter,
+                normal = { textColor = Color.white }
+            };
+
+            labelStyle = new GUIStyle(GUI.skin.label)
+            {
+                fontSize = 18,
+                normal = { textColor = Color.white },
+                wordWrap = true
+            };
+
+            smallStyle = new GUIStyle(GUI.skin.label)
+            {
+                fontSize = 15,
+                normal = { textColor = new Color(0.85f, 0.9f, 0.94f) }
+            };
+
+            panelStyle = new GUIStyle(GUI.skin.box)
+            {
+                padding = new RectOffset(22, 22, 20, 20)
+            };
+        }
+
+        private void InitializeCharacterSelections()
+        {
+            if (initializedSelections)
+            {
+                return;
+            }
+
+            for (int i = 0; i < characterSelections.Length; i++)
+            {
+                characterSelections[i] = i % Characters.Length;
+            }
+
+            initializedSelections = true;
         }
     }
 }

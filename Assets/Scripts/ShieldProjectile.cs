@@ -22,7 +22,7 @@ namespace ShieldBash
             body = GetComponent<Rigidbody2D>();
             body.gravityScale = 0f;
             body.collisionDetectionMode = CollisionDetectionMode2D.Continuous;
-            body.velocity = direction.normalized * speed;
+            body.linearVelocity = direction.normalized * speed;
 
             CircleCollider2D circle = GetComponent<CircleCollider2D>();
             circle.radius = 0.28f;
@@ -46,7 +46,7 @@ namespace ShieldBash
             if (Returning && Owner != null)
             {
                 Vector2 toOwner = (Owner.transform.position - transform.position);
-                body.velocity = toOwner.normalized * returnSpeed;
+                body.linearVelocity = toOwner.normalized * returnSpeed;
                 if (toOwner.magnitude < 0.6f)
                 {
                     Owner.CatchShield();
@@ -66,7 +66,7 @@ namespace ShieldBash
             if (player == null || player == Owner)
             {
                 Vector2 normal = collision.GetContact(0).normal;
-                body.velocity = Vector2.Reflect(body.velocity, normal).normalized * speed;
+                body.linearVelocity = Vector2.Reflect(body.linearVelocity, normal).normalized * speed;
                 return;
             }
 
@@ -74,7 +74,7 @@ namespace ShieldBash
             {
                 Owner = player;
                 Returning = false;
-                body.velocity = Vector2.Reflect(body.velocity, collision.GetContact(0).normal).normalized * speed;
+                body.linearVelocity = Vector2.Reflect(body.linearVelocity, collision.GetContact(0).normal).normalized * speed;
                 return;
             }
 

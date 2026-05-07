@@ -9,6 +9,7 @@ Shield Bash is a local 1-6 player Unity party arena game inspired by the fast, r
 - Bot fill for open player slots
 - Four selectable arena layouts
 - Runtime-generated prototype visuals, so the project opens without imported art
+- Pre-match setup screen with character selection, human player count, bot count, bot difficulty, and map selection
 - Shield Bash abilities:
   - **Bash**: short melee lunge that can hit players or rebound from walls
   - **Guard**: timed shield block that reflects incoming thrown shields
@@ -43,15 +44,27 @@ Gamepad players:
 
 Open this folder with Unity 2022.3 LTS or newer. The project uses the Input System package and 2D Physics.
 
-Start from `Assets/Scenes/ShieldBash.unity`. The `GameBootstrap` component creates the full prototype scene at runtime.
+Start from `Assets/Scenes/ShieldBash.unity`. The `GameBootstrap` component creates the setup screen first, then builds the selected arena at runtime when Start Match is pressed.
+
+## Pre-Match Setup
+
+Before each match, choose:
+
+- 1-6 human players
+- 0-5 bots, up to 6 total fighters
+- Easy, Normal, or Hard bot difficulty
+- One of four arenas
+- A character for each active slot
+
+Characters currently use prototype square art with different colors and tuning modifiers for speed, bash power, and cooldowns.
 
 ## Tuning
 
-Select the `Shield Bash Game` object in the scene and adjust:
+Select the `GameBootstrap` object in the scene and adjust:
 
 - `Human Players`
-- `Fill Bots`
+- `Bot Players`
+- `Bot Difficulty`
 - `Selected Map`
 - `Target Score`
 - player speed, bash force, cooldowns, and shield behavior on `ShieldBashPlayer`
-
