@@ -1,0 +1,57 @@
+# Shield Bash
+
+Shield Bash is a local 1-6 player Unity party arena game inspired by the fast, readable chaos of Boomerang Fu. Players zip around compact arenas, bash rivals with shields, ricochet off walls, throw and recall shields, guard at the last second, and fill empty seats with bots.
+
+## Current Features
+
+- 1-6 local players
+- Keyboard support plus PS5, Switch Pro, and Xbox-style controllers through Unity Input System gamepads
+- Bot fill for open player slots
+- Four selectable arena layouts
+- Runtime-generated prototype visuals, so the project opens without imported art
+- Shield Bash abilities:
+  - **Bash**: short melee lunge that can hit players or rebound from walls
+  - **Guard**: timed shield block that reflects incoming thrown shields
+  - **Dash**: quick evasive burst with brief invulnerability
+  - **Throw Shield**: ranged offensive throw that can bounce off arena walls
+  - **Recall Shield**: pulls a thrown shield back
+  - **Shockwave**: close-range defensive/offensive burst
+
+## Controls
+
+Keyboard player:
+
+- Move: WASD or arrow keys
+- Bash: Space
+- Guard: Left Shift
+- Dash: E
+- Throw Shield: Q
+- Recall Shield: R
+- Shockwave: F
+
+Gamepad players:
+
+- Move: left stick or D-pad
+- Bash: South button, such as Cross/A/B depending on controller layout
+- Guard: East button
+- Dash: West button
+- Throw Shield: North button
+- Recall Shield: left shoulder
+- Shockwave: right shoulder or right trigger
+
+## Open In Unity
+
+Open this folder with Unity 2022.3 LTS or newer. The project uses the Input System package and 2D Physics.
+
+Start from `Assets/Scenes/ShieldBash.unity`. The `GameBootstrap` component creates the full prototype scene at runtime.
+
+## Tuning
+
+Select the `Shield Bash Game` object in the scene and adjust:
+
+- `Human Players`
+- `Fill Bots`
+- `Selected Map`
+- `Target Score`
+- player speed, bash force, cooldowns, and shield behavior on `ShieldBashPlayer`
+
