@@ -13,6 +13,7 @@ Shield Bash is a local 1-6 player Unity party arena game inspired by the fast, r
 - Random arena selection when the match starts
 - Cheerful toy-board 3D presentation with chunky shield fighters, raised arenas, and a smooth action-follow camera
 - Full-screen colorful 2D pre-game menu with shield emblems, banners, fighter cards, and a large Start button
+- Responsive menu layout that scales and wraps to fit different screen sizes
 - Shield Bash abilities:
   - **Bash**: short melee lunge that can hit players or rebound from walls
   - **Guard**: timed shield block that reflects incoming thrown shields
