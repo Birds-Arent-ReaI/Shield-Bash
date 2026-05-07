@@ -12,6 +12,7 @@ Shield Bash is a local 1-6 player Unity party arena game inspired by the fast, r
 - Pre-match setup screen with character selection, human player count, bot count, bot difficulty, mode, and modifiers
 - Random arena selection when the match starts
 - Cheerful toy-board 3D presentation with chunky shield fighters, raised arenas, and a smooth action-follow camera
+- Full-screen colorful 2D pre-game menu with shield emblems, banners, fighter cards, and a large Start button
 - Shield Bash abilities:
   - **Bash**: short melee lunge that can hit players or rebound from walls
   - **Guard**: timed shield block that reflects incoming thrown shields
@@ -66,6 +67,8 @@ Characters currently use prototype square art with different colors. They start 
 ## Visual Direction
 
 Shield Bash uses an original bright toy-arena look: rounded shield fighters, chunky raised walls, colorful floor details, soft lighting, and a camera that follows and zooms with the action. It is aiming for the same friendly couch-party readability as modern arena brawlers while keeping the characters, shields, arenas, and menu identity distinct to Shield Bash.
+
+The first screen is now a standalone 2D party lobby, so the arena is not visible until Start is pressed.
 
 ## Tuning
 

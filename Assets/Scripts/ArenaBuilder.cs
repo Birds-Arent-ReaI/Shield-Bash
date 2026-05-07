@@ -19,6 +19,9 @@ namespace ShieldBash
             }
 
             AddConfetti(root.transform);
+            AddBanners(root.transform);
+            AddToyBumpers(root.transform);
+            AddCornerCrowns(root.transform);
         }
 
         private static void CreateBox(string name, Transform parent, Vector2 position, Vector2 size, Color color, bool solid, int order)
@@ -61,11 +64,77 @@ namespace ShieldBash
                 new Color(0.38f, 0.82f, 0.42f)
             };
 
-            for (int i = 0; i < 28; i++)
+            for (int i = 0; i < 48; i++)
             {
                 Vector2 position = new Vector2(Random.Range(-7.2f, 7.2f), Random.Range(-4.1f, 4.1f));
                 Vector3 scale = new Vector3(Random.Range(0.12f, 0.3f), Random.Range(0.05f, 0.12f), 0.03f);
                 CreateVisualCube("Floor Confetti", parent, position, scale, colors[i % colors.Length], -0.18f);
+            }
+        }
+
+        private static void AddBanners(Transform parent)
+        {
+            Color[] colors =
+            {
+                new Color(1f, 0.28f, 0.26f),
+                new Color(0.22f, 0.66f, 1f),
+                new Color(1f, 0.87f, 0.2f),
+                new Color(0.42f, 0.9f, 0.44f)
+            };
+
+            for (int i = 0; i < 14; i++)
+            {
+                float x = -7.6f + i * 1.18f;
+                CreateVisualCube("Top Party Banner", parent, new Vector2(x, 4.35f), new Vector3(0.62f, 0.16f, 0.05f), colors[i % colors.Length], -0.42f);
+                CreateVisualCube("Bottom Party Banner", parent, new Vector2(x, -4.35f), new Vector3(0.62f, 0.16f, 0.05f), colors[(i + 2) % colors.Length], -0.42f);
+            }
+        }
+
+        private static void AddToyBumpers(Transform parent)
+        {
+            Vector2[] positions =
+            {
+                new Vector2(-6.7f, 0f),
+                new Vector2(6.7f, 0f),
+                new Vector2(0f, 4.05f),
+                new Vector2(0f, -4.05f)
+            };
+
+            Color[] colors =
+            {
+                new Color(1f, 0.42f, 0.44f),
+                new Color(0.25f, 0.72f, 1f),
+                new Color(0.98f, 0.86f, 0.24f),
+                new Color(0.47f, 0.92f, 0.48f)
+            };
+
+            for (int i = 0; i < positions.Length; i++)
+            {
+                GameObject cylinder = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                cylinder.name = "Rubber Bumper";
+                cylinder.transform.SetParent(parent);
+                cylinder.transform.position = new Vector3(positions[i].x, positions[i].y, -0.42f);
+                cylinder.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
+                cylinder.transform.localScale = new Vector3(0.38f, 0.12f, 0.38f);
+                Object.Destroy(cylinder.GetComponent<Collider>());
+                cylinder.GetComponent<Renderer>().material = MaterialFactory.ColorMaterial(colors[i]);
+            }
+        }
+
+        private static void AddCornerCrowns(Transform parent)
+        {
+            Vector2[] corners =
+            {
+                new Vector2(-7.45f, -4.25f),
+                new Vector2(7.45f, -4.25f),
+                new Vector2(-7.45f, 4.25f),
+                new Vector2(7.45f, 4.25f)
+            };
+
+            foreach (Vector2 corner in corners)
+            {
+                CreateVisualCube("Corner Candy Base", parent, corner, new Vector3(0.65f, 0.65f, 0.24f), new Color(1f, 0.92f, 0.38f), -0.46f);
+                CreateVisualCube("Corner Candy Top", parent, corner + new Vector2(0f, 0.18f), new Vector3(0.36f, 0.22f, 0.28f), new Color(1f, 0.45f, 0.5f), -0.66f);
             }
         }
     }

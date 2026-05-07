@@ -32,11 +32,17 @@ namespace ShieldBash
         private GUIStyle panelStyle;
         private GUIStyle labelStyle;
         private GUIStyle smallStyle;
+        private GUIStyle cardStyle;
+        private GUIStyle bigButtonStyle;
+        private GUIStyle pillButtonStyle;
+        private GUIStyle slotStyle;
         private bool initializedSelections;
         private int selectedMap;
         private int targetScore;
         private Camera mainCamera;
         private PartyCameraRig cameraRig;
+        private Texture2D whiteTexture;
+        private Texture2D circleTexture;
 
         private static readonly CharacterLoadout[] Characters =
         {
@@ -65,6 +71,7 @@ namespace ShieldBash
             }
 
             EnsureGuiStyles();
+            DrawMenuBackdrop();
             DrawSetupScreen();
         }
 
@@ -99,78 +106,94 @@ namespace ShieldBash
 
         private void DrawSetupScreen()
         {
-            float width = Mathf.Min(Screen.width - 36f, 960f);
+            float width = Mathf.Min(Screen.width - 42f, 1080f);
             float left = (Screen.width - width) * 0.5f;
-            GUILayout.BeginArea(new Rect(left, 24f, width, Screen.height - 48f), panelStyle);
+            GUILayout.BeginArea(new Rect(left, 22f, width, Screen.height - 44f));
 
+            GUILayout.BeginVertical(panelStyle);
+            DrawShieldLogo(new Rect(width * 0.5f - 62f, 8f, 124f, 124f), new Color(1f, 0.9f, 0.28f));
+            GUILayout.Space(64f);
             GUILayout.Label("Shield Bash", titleStyle);
-            GUILayout.Label("A bright shield-brawler party setup. Pick fighters, AI, rules, and modifiers; the arena is randomized when the match starts.", labelStyle);
-            GUILayout.Space(14f);
+            GUILayout.Label("Build a couch-party clash, then smash into a random toy arena.", labelStyle);
+            GUILayout.Space(16f);
 
             GUILayout.BeginHorizontal();
-            DrawCounter("Human Players", ref humanPlayers, 1, 6);
+            GUILayout.BeginVertical(cardStyle, GUILayout.Width(330f));
+            GUILayout.Label("Players", labelStyle);
+            DrawCounter("Humans", ref humanPlayers, 1, 6);
             botPlayers = Mathf.Clamp(botPlayers, 0, 6 - humanPlayers);
             DrawCounter("Bots", ref botPlayers, 0, 6 - humanPlayers);
             DrawDifficulty();
-            GUILayout.EndHorizontal();
-
             GUILayout.Space(8f);
-            GUILayout.BeginHorizontal();
+            GUILayout.Label("Random arena after Start", smallStyle);
+            GUILayout.EndVertical();
+
+            GUILayout.Space(14f);
+
+            GUILayout.BeginVertical(cardStyle, GUILayout.Width(360f));
+            GUILayout.Label("Rules", labelStyle);
             DrawEnumButton("Mode", matchMode, () => matchMode = (MatchMode)(((int)matchMode + 1) % 3));
-            DrawEnumButton("Match Length", matchLength, () => matchLength = (MatchLength)(((int)matchLength + 1) % 3));
+            DrawEnumButton("Length", matchLength, () => matchLength = (MatchLength)(((int)matchLength + 1) % 3));
             DrawEnumButton("Victory", victoryCondition, () => victoryCondition = (VictoryCondition)(((int)victoryCondition + 1) % 2));
             DrawEnumButton("Powerups", powerupRate, () => powerupRate = (PowerupRate)(((int)powerupRate + 1) % 3));
+            GUILayout.EndVertical();
+
+            GUILayout.Space(14f);
+
+            GUILayout.BeginVertical(cardStyle);
+            GUILayout.Label("Modifiers", labelStyle);
+            warmUpRound = DrawTogglePill(warmUpRound, "Warm Up Round");
+            autoBalance = DrawTogglePill(autoBalance, "Auto Balance");
+            pullBack = DrawTogglePill(pullBack, "Pull Back Shield");
+            homing = DrawTogglePill(homing, "Homing Throws");
+            GUILayout.EndVertical();
             GUILayout.EndHorizontal();
 
-            GUILayout.Space(8f);
-            GUILayout.BeginHorizontal();
-            warmUpRound = GUILayout.Toggle(warmUpRound, "Warm Up Round", GUILayout.Width(150f));
-            autoBalance = GUILayout.Toggle(autoBalance, "Auto Balance", GUILayout.Width(140f));
-            pullBack = GUILayout.Toggle(pullBack, "Pull Back Shield", GUILayout.Width(160f));
-            homing = GUILayout.Toggle(homing, "Homing Throws", GUILayout.Width(145f));
-            GUILayout.Label("Map: Random", smallStyle, GUILayout.Width(130f));
-            GUILayout.EndHorizontal();
-
-            GUILayout.Space(18f);
-            GUILayout.Label("Character Slots", labelStyle);
+            GUILayout.Space(14f);
+            GUILayout.BeginVertical(cardStyle);
+            GUILayout.Label("Choose Fighters", labelStyle);
 
             int total = humanPlayers + botPlayers;
+            GUILayout.BeginHorizontal();
             for (int i = 0; i < 6; i++)
             {
                 bool active = i < total;
                 bool bot = i >= humanPlayers && active;
                 DrawCharacterSlot(i, active, bot);
             }
+            GUILayout.EndHorizontal();
+            GUILayout.EndVertical();
 
-            GUILayout.FlexibleSpace();
+            GUILayout.Space(14f);
             GUILayout.BeginHorizontal();
-            GUILayout.Label("Total fighters: " + total + "/6", labelStyle);
+            GUILayout.Label(total + " fighters ready", labelStyle, GUILayout.Width(220f));
             GUILayout.FlexibleSpace();
-            if (GUILayout.Button("Start Match", GUILayout.Width(180f), GUILayout.Height(44f)))
+            if (GUILayout.Button("START", bigButtonStyle, GUILayout.Width(260f), GUILayout.Height(62f)))
             {
                 StartMatch();
             }
             GUILayout.EndHorizontal();
+            GUILayout.EndVertical();
             GUILayout.EndArea();
         }
 
         private void DrawCounter(string label, ref int value, int min, int max)
         {
-            GUILayout.BeginVertical(GUILayout.Width(160f));
+            GUILayout.BeginVertical(GUILayout.Width(270f));
             GUILayout.Label(label, smallStyle);
             GUILayout.BeginHorizontal();
-            if (GUILayout.Button("-", GUILayout.Width(38f), GUILayout.Height(32f))) value = Mathf.Max(min, value - 1);
-            GUILayout.Label(value.ToString(), labelStyle, GUILayout.Width(40f));
-            if (GUILayout.Button("+", GUILayout.Width(38f), GUILayout.Height(32f))) value = Mathf.Min(max, value + 1);
+            if (GUILayout.Button("-", pillButtonStyle, GUILayout.Width(46f), GUILayout.Height(38f))) value = Mathf.Max(min, value - 1);
+            GUILayout.Label(value.ToString(), titleStyle, GUILayout.Width(58f), GUILayout.Height(38f));
+            if (GUILayout.Button("+", pillButtonStyle, GUILayout.Width(46f), GUILayout.Height(38f))) value = Mathf.Min(max, value + 1);
             GUILayout.EndHorizontal();
             GUILayout.EndVertical();
         }
 
         private void DrawDifficulty()
         {
-            GUILayout.BeginVertical(GUILayout.Width(170f));
+            GUILayout.BeginVertical(GUILayout.Width(270f));
             GUILayout.Label("Bot Difficulty", smallStyle);
-            if (GUILayout.Button(botDifficulty.ToString(), GUILayout.Height(32f)))
+            if (GUILayout.Button(botDifficulty.ToString(), pillButtonStyle, GUILayout.Height(38f)))
             {
                 botDifficulty = (BotDifficulty)(((int)botDifficulty + 1) % 3);
             }
@@ -180,20 +203,24 @@ namespace ShieldBash
         private void DrawCharacterSlot(int index, bool active, bool bot)
         {
             CharacterLoadout character = Characters[characterSelections[index]];
-            GUILayout.BeginHorizontal(GUILayout.Height(44f));
-            GUILayout.Label(active ? "P" + (index + 1) + (bot ? " Bot" : " Human") : "P" + (index + 1) + " Empty", smallStyle, GUILayout.Width(100f));
+            GUILayout.BeginVertical(slotStyle, GUILayout.Width(152f), GUILayout.Height(170f));
+            GUILayout.Label(active ? "P" + (index + 1) : "Empty", labelStyle);
 
             Color previous = GUI.color;
             GUI.color = active ? character.Color : Color.gray;
-            GUILayout.Box("", GUILayout.Width(34f), GUILayout.Height(34f));
+            Rect badge = GUILayoutUtility.GetRect(90f, 70f);
+            DrawShieldLogo(badge, active ? character.Color : Color.gray);
             GUI.color = previous;
 
-            GUILayout.Label(active ? character.Name + " - " + character.Trait + " (cosmetic)" : "Add humans or bots to use this slot.", labelStyle, GUILayout.Width(390f));
+            GUILayout.Label(active ? character.Name : "Add player", smallStyle);
+            GUILayout.Label(active ? (bot ? "Bot" : "Human") : "Inactive", smallStyle);
             GUI.enabled = active;
-            if (GUILayout.Button("<", GUILayout.Width(36f), GUILayout.Height(30f))) CycleCharacter(index, -1);
-            if (GUILayout.Button(">", GUILayout.Width(36f), GUILayout.Height(30f))) CycleCharacter(index, 1);
-            GUI.enabled = true;
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button("<", pillButtonStyle, GUILayout.Width(42f), GUILayout.Height(30f))) CycleCharacter(index, -1);
+            if (GUILayout.Button(">", pillButtonStyle, GUILayout.Width(42f), GUILayout.Height(30f))) CycleCharacter(index, 1);
             GUILayout.EndHorizontal();
+            GUI.enabled = true;
+            GUILayout.EndVertical();
         }
 
         private void CycleCharacter(int slot, int direction)
@@ -328,13 +355,22 @@ namespace ShieldBash
 
         private void DrawEnumButton<T>(string label, T value, System.Action onClick)
         {
-            GUILayout.BeginVertical(GUILayout.Width(170f));
+            GUILayout.BeginVertical(GUILayout.Width(310f));
             GUILayout.Label(label, smallStyle);
-            if (GUILayout.Button(value.ToString(), GUILayout.Height(32f)))
+            if (GUILayout.Button(value.ToString(), pillButtonStyle, GUILayout.Height(34f)))
             {
                 onClick();
             }
             GUILayout.EndVertical();
+        }
+
+        private bool DrawTogglePill(bool value, string label)
+        {
+            Color previous = GUI.color;
+            GUI.color = value ? new Color(1f, 0.92f, 0.3f) : new Color(0.75f, 0.85f, 1f);
+            bool next = GUILayout.Toggle(value, label, pillButtonStyle, GUILayout.Height(34f));
+            GUI.color = previous;
+            return next;
         }
 
         private int ScoreForCurrentSettings()
@@ -365,32 +401,162 @@ namespace ShieldBash
                 return;
             }
 
+            whiteTexture = MakeTexture(new Color(1f, 1f, 1f, 1f));
+            circleTexture = MakeCircleTexture(96);
+
             titleStyle = new GUIStyle(GUI.skin.label)
             {
-                fontSize = 50,
+                fontSize = 48,
                 fontStyle = FontStyle.Bold,
                 alignment = TextAnchor.MiddleCenter,
-                normal = { textColor = new Color(1f, 0.93f, 0.36f) }
+                normal = { textColor = new Color(0.12f, 0.18f, 0.36f) }
             };
 
             labelStyle = new GUIStyle(GUI.skin.label)
             {
                 fontSize = 18,
-                normal = { textColor = Color.white },
+                fontStyle = FontStyle.Bold,
+                alignment = TextAnchor.MiddleCenter,
+                normal = { textColor = new Color(0.12f, 0.18f, 0.36f) },
                 wordWrap = true
             };
 
             smallStyle = new GUIStyle(GUI.skin.label)
             {
-                fontSize = 15,
-                normal = { textColor = new Color(0.85f, 0.9f, 0.94f) }
+                fontSize = 14,
+                alignment = TextAnchor.MiddleCenter,
+                normal = { textColor = new Color(0.22f, 0.27f, 0.42f) },
+                wordWrap = true
             };
 
             panelStyle = new GUIStyle(GUI.skin.box)
             {
-                padding = new RectOffset(26, 26, 24, 24),
-                normal = { textColor = Color.white }
+                padding = new RectOffset(24, 24, 22, 22),
+                normal = { background = MakeTexture(new Color(1f, 0.97f, 0.76f, 0.94f)) }
             };
+
+            cardStyle = new GUIStyle(GUI.skin.box)
+            {
+                padding = new RectOffset(14, 14, 12, 12),
+                normal = { background = MakeTexture(new Color(1f, 1f, 1f, 0.86f)) }
+            };
+
+            slotStyle = new GUIStyle(GUI.skin.box)
+            {
+                padding = new RectOffset(8, 8, 8, 8),
+                margin = new RectOffset(5, 5, 4, 4),
+                normal = { background = MakeTexture(new Color(0.92f, 0.96f, 1f, 0.9f)) }
+            };
+
+            bigButtonStyle = new GUIStyle(GUI.skin.button)
+            {
+                fontSize = 34,
+                fontStyle = FontStyle.Bold,
+                normal = { textColor = new Color(0.13f, 0.14f, 0.26f), background = MakeTexture(new Color(1f, 0.82f, 0.16f, 1f)) },
+                hover = { textColor = Color.white, background = MakeTexture(new Color(0.95f, 0.28f, 0.33f, 1f)) },
+                active = { textColor = Color.white, background = MakeTexture(new Color(0.18f, 0.62f, 0.96f, 1f)) }
+            };
+
+            pillButtonStyle = new GUIStyle(GUI.skin.button)
+            {
+                fontSize = 15,
+                fontStyle = FontStyle.Bold,
+                normal = { textColor = new Color(0.1f, 0.13f, 0.24f), background = MakeTexture(new Color(0.77f, 0.91f, 1f, 1f)) },
+                hover = { textColor = new Color(0.1f, 0.13f, 0.24f), background = MakeTexture(new Color(1f, 0.9f, 0.34f, 1f)) },
+                active = { textColor = Color.white, background = MakeTexture(new Color(0.94f, 0.3f, 0.39f, 1f)) }
+            };
+        }
+
+        private void DrawMenuBackdrop()
+        {
+            DrawRect(new Rect(0f, 0f, Screen.width, Screen.height), new Color(0.35f, 0.79f, 1f));
+            DrawRect(new Rect(0f, Screen.height * 0.62f, Screen.width, Screen.height * 0.38f), new Color(0.55f, 0.92f, 0.58f));
+
+            float t = Time.realtimeSinceStartup;
+            Color[] colors =
+            {
+                new Color(1f, 0.33f, 0.32f),
+                new Color(1f, 0.86f, 0.22f),
+                new Color(0.2f, 0.65f, 1f),
+                new Color(0.48f, 0.93f, 0.48f),
+                new Color(0.88f, 0.42f, 1f)
+            };
+
+            for (int i = 0; i < 26; i++)
+            {
+                float x = Mathf.Repeat(i * 113f + Mathf.Sin(t * 0.8f + i) * 18f, Screen.width + 120f) - 60f;
+                float y = 28f + (i % 7) * 72f + Mathf.Cos(t * 0.7f + i) * 10f;
+                float size = 26f + (i % 4) * 11f;
+                DrawCircle(new Rect(x, y, size, size), colors[i % colors.Length]);
+            }
+
+            for (int i = 0; i < 13; i++)
+            {
+                float x = i * (Screen.width / 12f) - 20f;
+                Color flag = colors[(i + 2) % colors.Length];
+                DrawRect(new Rect(x, 0f, 54f, 32f), flag);
+                DrawCircle(new Rect(x + 13f, 22f, 28f, 28f), flag);
+            }
+
+            DrawShieldLogo(new Rect(36f, Screen.height - 176f, 138f, 138f), new Color(1f, 0.37f, 0.31f));
+            DrawShieldLogo(new Rect(Screen.width - 174f, 84f, 118f, 118f), new Color(0.27f, 0.67f, 1f));
+            DrawShieldLogo(new Rect(Screen.width - 214f, Screen.height - 164f, 146f, 146f), new Color(0.96f, 0.55f, 1f));
+        }
+
+        private void DrawShieldLogo(Rect rect, Color color)
+        {
+            Color previous = GUI.color;
+            GUI.color = Color.Lerp(color, Color.white, 0.25f);
+            GUI.DrawTexture(rect, circleTexture);
+            GUI.color = color;
+            GUI.DrawTexture(new Rect(rect.x + rect.width * 0.18f, rect.y + rect.height * 0.1f, rect.width * 0.64f, rect.height * 0.78f), circleTexture);
+            GUI.color = Color.white;
+            DrawRect(new Rect(rect.x + rect.width * 0.41f, rect.y + rect.height * 0.18f, rect.width * 0.18f, rect.height * 0.58f), Color.white);
+            DrawRect(new Rect(rect.x + rect.width * 0.28f, rect.y + rect.height * 0.42f, rect.width * 0.44f, rect.height * 0.14f), Color.white);
+            GUI.color = previous;
+        }
+
+        private void DrawRect(Rect rect, Color color)
+        {
+            Color previous = GUI.color;
+            GUI.color = color;
+            GUI.DrawTexture(rect, whiteTexture);
+            GUI.color = previous;
+        }
+
+        private void DrawCircle(Rect rect, Color color)
+        {
+            Color previous = GUI.color;
+            GUI.color = color;
+            GUI.DrawTexture(rect, circleTexture);
+            GUI.color = previous;
+        }
+
+        private Texture2D MakeTexture(Color color)
+        {
+            Texture2D texture = new Texture2D(1, 1, TextureFormat.RGBA32, false);
+            texture.SetPixel(0, 0, color);
+            texture.Apply();
+            return texture;
+        }
+
+        private Texture2D MakeCircleTexture(int size)
+        {
+            Texture2D texture = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            Vector2 center = new Vector2((size - 1) * 0.5f, (size - 1) * 0.5f);
+            float radius = size * 0.48f;
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float distance = Vector2.Distance(new Vector2(x, y), center);
+                    float alpha = Mathf.Clamp01(radius - distance + 1f);
+                    texture.SetPixel(x, y, new Color(1f, 1f, 1f, alpha));
+                }
+            }
+
+            texture.Apply();
+            return texture;
         }
 
         private void InitializeCharacterSelections()
